@@ -78,7 +78,17 @@ async function downloadCatalog() {
     throw new Error("No se encontraron columnas ISBN en el catálogo CRA descargado");
   }
 
-  return { records, loadedAt: new Date().toISOString() };
+  const isbnIndex = new Map();
+  for (const record of records) {
+    for (const item of record.isbns) {
+      const isbn = normalizeIsbn(item.valor);
+      const indexedRecords = isbnIndex.get(isbn) || [];
+      indexedRecords.push(record);
+      isbnIndex.set(isbn, indexedRecords);
+    }
+  }
+
+  return { records, isbnIndex, loadedAt: new Date().toISOString() };
 }
 
 async function getCatalog() {
@@ -87,8 +97,8 @@ async function getCatalog() {
   }
   if (!catalogRequest) {
     catalogRequest = downloadCatalog()
-      .then(({ records, loadedAt }) => {
-        catalogCache = { records, loadedAt, loadedAtMs: Date.now() };
+      .then((catalog) => {
+        catalogCache = { ...catalog, loadedAtMs: Date.now() };
         return catalogCache;
       })
       .finally(() => {
@@ -158,8 +168,7 @@ const server = http.createServer(async (request, response) => {
         .filter(([, aliases]) => aliases.includes(normalizedIsbn))
         .map(([isbn]) => isbn),
     ];
-    const matches = catalog.records
-      .filter((record) => record.isbns.some((item) => searchIsbns.includes(normalizeIsbn(item.valor))))
+    const matches = [...new Set(searchIsbns.flatMap((searchIsbn) => catalog.isbnIndex.get(searchIsbn) || []))]
       .map(({ hoja, datos, isbns }) => ({
         isbnSolicitado: normalizedIsbn,
         isbnCoincidente: isbns.find((item) => searchIsbns.includes(normalizeIsbn(item.valor)))?.valor,

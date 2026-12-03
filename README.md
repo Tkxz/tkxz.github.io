@@ -6,7 +6,9 @@ La aplicación funciona completamente en el navegador, sin servidor ni instalaci
 
 La autenticación aún no está configurada. La página de estudiantes y la de administración cargan directamente su vista local correspondiente; mientras no se integre el acceso, la administración no está protegida.
 
-El catálogo inicial y la lista de expresiones prohibidas también están en `data.js`. Modifica ese archivo para cambiar los datos que se cargan en un navegador por primera vez.
+El JavaScript se divide por responsabilidades en scripts compartidos, catálogo, circulación, administración y eventos de interfaz. Los estilos de ambas páginas están consolidados en `styles.css`.
+
+El catálogo inicial y la lista de expresiones prohibidas también están en `js/data.js`. Modifica ese archivo para cambiar los datos que se cargan en un navegador por primera vez.
 
 ## Datos locales
 
@@ -32,7 +34,7 @@ La carpeta `api` contiene un servicio HTTP que consulta el archivo público del 
 
 Para iniciar el servicio, entra a `api`, ejecuta `npm install` y luego `npm start`. El servidor escucha en `http://localhost:3000` (puedes cambiar el puerto con la variable `PORT`). La primera consulta descarga el Excel oficial y lo mantiene en memoria por 24 horas.
 
-En GitHub Pages no se puede ejecutar el servidor Node del directorio `api`. Allí las consultas usan `api/catalogo-cra.json`, un índice estático que el workflow de GitHub Actions genera y publica diariamente. También se puede actualizar manualmente desde **Actions → Actualizar índice estático del catálogo CRA → Run workflow**. La consulta devuelve los registros CRA incluidos en ese índice; para desarrollo local se sigue usando la API Node.
+En GitHub Pages no se puede ejecutar el servidor Node del directorio `api`. Allí las consultas descargan primero `api/catalogo-cra-manifest.json` y luego solo el rango de siete caracteres ISBN necesario desde `api/catalogo-cra/`, generados y publicados diariamente por el workflow de GitHub Actions. También se puede actualizar manualmente desde **Actions → Actualizar índice estático del catálogo CRA → Run workflow**. Para desarrollo local se sigue usando la API Node.
 
 Endpoints:
 

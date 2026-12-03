@@ -36,7 +36,7 @@ jobs:
       - name: Publicar el índice para GitHub Pages
         id: publish-index
         run: |
-          git add api/catalogo-cra.json
+          git add -A api/catalogo-cra.json api/catalogo-cra-manifest.json api/catalogo-cra
           if git diff --cached --quiet; then
             echo "El índice CRA no tuvo cambios."
             echo "changed=false" >> "$GITHUB_OUTPUT"
