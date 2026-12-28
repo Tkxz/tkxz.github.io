@@ -1,5 +1,38 @@
 function bindUI() {
   bindAdminBarcodeScanner();
+  const guide = $("#usage-guide");
+  const guideButton = $(".guide-toggle");
+  if (guide && guideButton) {
+    const steps = pageRole === "admin" ? [
+      ["Inventario", "Busca o filtra libros. Usa Registrar libro para añadir ejemplares y selecciona una fila para ver su ficha."],
+      ["Préstamos y devoluciones", "Revisa las solicitudes pendientes, aprueba préstamos y registra devoluciones. Desde los tickets puedes imprimir comprobantes."],
+      ["Estudiantes", "Registra estudiantes aunque todavía no tengan préstamos. Selecciona un nombre para consultar su actividad."],
+      ["Reseñas e historial", "Consulta las opiniones y revisa el historial de acciones desde las pestañas de administración."]
+    ] : [
+      ["Explorar la biblioteca", "Busca por título o usa los filtros de categoría, editorial y disponibilidad para encontrar un libro."],
+      ["Solicitar un libro", "Abre la ficha de un libro disponible y envía una solicitud de préstamo. Biblioteca debe confirmar la solicitud."],
+      ["Panel de estudiante", "Consulta tus solicitudes y libros leídos. Desde tu actividad puedes solicitar una devolución cuando corresponda."],
+      ["Publicar una reseña", "En el panel, elige un libro para el que hayas enviado una solicitud y añade tu valoración y comentario."]
+    ];
+    const content = guide.querySelector(".usage-guide-content");
+    const intro = document.createElement("p");
+    intro.textContent = pageRole === "admin" ? "Guía rápida de administración de la biblioteca." : "Guía rápida para usar la biblioteca como estudiante.";
+    content.append(intro);
+    const list = document.createElement("ol");
+    for (const [title, description] of steps) {
+      const item = document.createElement("li");
+      const heading = document.createElement("strong");
+      heading.textContent = title;
+      const detail = document.createElement("p");
+      detail.textContent = description;
+      item.append(heading, detail);
+      list.append(item);
+    }
+    content.append(list);
+    guideButton.addEventListener("click", () => guide.showModal());
+    guide.querySelectorAll("[data-guide-close]").forEach((button) => button.addEventListener("click", () => guide.close()));
+  }
+  $("#add-student")?.addEventListener("click", addStudent);
   $("#student-directory-search")?.addEventListener("input", renderStudentDirectory);
   $("#student-directory-list")?.addEventListener("click", (event) => {
     const button = event.target.closest("[data-student-key]");
@@ -43,7 +76,17 @@ function bindUI() {
     previous?.setAttribute("aria-pressed", "false");
     button.classList.add("selected");
     button.setAttribute("aria-pressed", "true");
+    const mobileCategory = $("#mobile-category-filter");
+    if (mobileCategory) {
+      mobileCategory.value = button.dataset.category;
+      refreshCustomSelect(mobileCategory);
+    }
     renderCatalog(true);
+  });
+  $("#mobile-category-filter")?.addEventListener("change", (event) => {
+    const button = [...(filterList?.querySelectorAll("[data-category]") || [])]
+      .find((item) => item.dataset.category === event.target.value);
+    button?.click();
   });
   $("#book-search")?.addEventListener("input", () => renderCatalog(true));
   $("#publisher-filter")?.addEventListener("change", () => renderCatalog(true));
@@ -342,6 +385,13 @@ function setupSectionNavigation() {
     const activateAdminPage = (pageId = location.hash.slice(1), updateHistory = false) => {
       if (typeof pageId !== "string") pageId = location.hash.slice(1);
       const currentPage = pages.find((page) => page.id === pageId) || managementPage;
+      if (currentPage === studentsPage && (studentsPage.hidden || updateHistory)) {
+        selectedStudentKey = "";
+        studentDirectoryView = "list";
+        const search = $("#student-directory-search");
+        if (search) search.value = "";
+        renderStudentDirectory();
+      }
       if (updateHistory && location.hash !== `#${currentPage.id}`) history.pushState(null, "", `#${currentPage.id}`);
       pages.forEach((page) => { page.hidden = page !== currentPage; });
       setActive(currentPage.id);

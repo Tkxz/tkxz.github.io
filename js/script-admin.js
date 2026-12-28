@@ -41,16 +41,16 @@ function loadStaticCraManifest() {
   return staticCraManifestPromise;
 }
 
-function loadStaticCraShard(prefix) {
-  if (!/^[0-9X]{7}$/.test(prefix)) throw new Error("El manifiesto CRA contiene un rango ISBN no válido.");
-  if (!staticCraShardPromises.has(prefix)) {
-    const url = new URL(`./api/catalogo-cra/${encodeURIComponent(prefix)}.json`, document.baseURI);
-    staticCraShardPromises.set(prefix, fetchStaticCraJson(url, `el rango CRA ${prefix}`).catch((error) => {
-      staticCraShardPromises.delete(prefix);
+function loadStaticCraShard(shardId) {
+  if (!/^(?:0[0-9]|[12][0-9]|3[01])$/.test(shardId)) throw new Error("El manifiesto CRA contiene un fragmento no válido.");
+  if (!staticCraShardPromises.has(shardId)) {
+    const url = new URL(`./api/catalogo-cra/${encodeURIComponent(shardId)}.json`, document.baseURI);
+    staticCraShardPromises.set(shardId, fetchStaticCraJson(url, `el fragmento CRA ${shardId}`).catch((error) => {
+      staticCraShardPromises.delete(shardId);
       throw error;
     }));
   }
-  return staticCraShardPromises.get(prefix);
+  return staticCraShardPromises.get(shardId);
 }
 
 async function lookupCraISBN(value) {
@@ -70,8 +70,8 @@ async function lookupCraISBN(value) {
   for (const [knownIsbn, aliases] of Object.entries(catalog.isbnAliases || CRA_ISBN_ALIASES)) {
     if (aliases.includes(isbn)) queryIsbns.add(knownIsbn);
   }
-  const shardPrefixes = new Set([...queryIsbns].flatMap((queryIsbn) => catalog.isbnShards?.[queryIsbn] || []));
-  const shards = await Promise.all([...shardPrefixes].map(loadStaticCraShard));
+  const shardIds = new Set([...queryIsbns].flatMap((queryIsbn) => catalog.isbnShards?.[queryIsbn] || []));
+  const shards = await Promise.all([...shardIds].map(loadStaticCraShard));
   const matches = shards.flatMap((shard) => shard.records || []).filter((record) =>
     (record.isbns || []).some((item) => queryIsbns.has(normalizeBookISBN(typeof item === "object" ? item.valor : item))));
   const books = matches.map((record) => {
@@ -607,6 +607,20 @@ function addOrEditBook(book) {
   openForm(book ? "Editar libro" : "Registrar nuevo libro", bookFields(book), (values) => {
     const path = book ? `/books/${encodeURIComponent(book.id)}` : "/books";
     return mutate(path, book ? "PATCH" : "POST", values, book ? "Libro actualizado." : "Libro registrado.");
+  });
+}
+
+function addStudent() {
+  openForm("Registrar estudiante", [
+    { name: "name", label: "Nombre completo", maxlength: 100 },
+    { name: "classroom", label: "Curso (opcional)", maxlength: 40, required: false },
+  ], async (values) => {
+    await mutate("/students", "POST", values, "Estudiante registrado.");
+    const search = $("#student-directory-search");
+    if (search) search.value = "";
+    selectedStudentKey = "";
+    studentDirectoryView = "list";
+    renderStudentDirectory();
   });
 }
 

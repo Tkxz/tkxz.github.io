@@ -58,9 +58,8 @@ async function startZXingScan(video, onValue) {
     if (result) onValue(result.getText());
   });
 }
-const localCoverArtworkForBook = (book) => typeof book?.coverImage === "string"
-  ? book.coverImage
-  : globalThis.BIBLIOTECA_BOOK_COVERS?.[book?.id] || "";
+const localCoverArtworkForBook = (book) => book?.coverImage
+  || globalThis.BIBLIOTECA_BOOK_COVERS?.[book?.id] || "";
 const coverArtworkForBook = (book) => localCoverArtworkForBook(book);
 
 async function encodeUploadedCover(file) {
@@ -649,3 +648,4 @@ function attachCustomSelect(select) {
   refresh();
   installPickerDismissal();
 }
+

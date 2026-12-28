@@ -38,12 +38,20 @@ function renderAdminAnalytics() {
 
 function renderStudentDirectory() {
   const students = new Map();
+  const normalizeName = (value) => String(value || "").trim().toLocaleLowerCase("es").replace(/\s+/g, " ");
+  for (const student of data.students || []) {
+    const id = String(student.id);
+    const key = `id:${id}`;
+    students.set(key, { key, id, name: student.name, classroom: student.classroom || "", loans: [], requests: [], reviews: [], latest: "" });
+  }
   const addActivity = (record, kind, nameValue, dateValue) => {
     const name = String(nameValue || "Estudiante").trim() || "Estudiante";
     const id = String(record.studentId || "").trim();
-    const normalizedName = name.toLocaleLowerCase("es").replace(/\s+/g, " ");
-    const key = id ? `id:${id}` : `name:${normalizedName}`;
-    if (!students.has(key)) students.set(key, { key, id, name, loans: [], requests: [], reviews: [], latest: "" });
+    const normalizedName = normalizeName(name);
+    const matches = [...students.values()].filter((student) => normalizeName(student.name) === normalizedName);
+    const useId = id && !(id === "local-student" && normalizedName !== "estudiante");
+    const key = useId ? `id:${id}` : matches.length === 1 ? matches[0].key : `name:${normalizedName}`;
+    if (!students.has(key)) students.set(key, { key, id: useId ? id : "", name, classroom: "", loans: [], requests: [], reviews: [], latest: "" });
     const student = students.get(key);
     if (student.name === "Estudiante" && name !== "Estudiante") student.name = name;
     student[kind].push(record);
@@ -56,23 +64,23 @@ function renderStudentDirectory() {
 
   const query = $("#student-directory-search")?.value.trim().toLocaleLowerCase("es") || "";
   const filtered = [...students.values()]
-    .filter((student) => `${student.name} ${student.id}`.toLocaleLowerCase("es").includes(query))
+    .filter((student) => `${student.name} ${student.id} ${student.classroom}`.toLocaleLowerCase("es").includes(query))
     .sort((a, b) => a.name.localeCompare(b.name, "es") || a.key.localeCompare(b.key));
-  const selected = filtered.find((student) => student.key === selectedStudentKey) || null;
+  const selected = studentDirectoryView === "profile" ? filtered.find((student) => student.key === selectedStudentKey) || null : null;
   selectedStudentKey = selected?.key || "";
   $("#estudiantes")?.classList.toggle("is-profile-open", Boolean(selected) && studentDirectoryView === "profile");
 
   $("#student-directory-list").innerHTML = filtered.map((student) => {
     const activeLoans = student.loans.filter((loan) => loan.status !== "Devuelto").length;
     const pendingRequests = student.requests.filter((request) => request.status === "Pendiente").length;
-    return `<button class="student-directory-item${student.key === selectedStudentKey ? " selected" : ""}" type="button" role="option" aria-selected="${student.key === selectedStudentKey}" data-student-key="${escapeHTML(student.key)}"><span class="student-directory-avatar" aria-hidden="true">${escapeHTML(student.name.slice(0, 1).toLocaleUpperCase("es"))}</span><span class="student-directory-item-copy"><strong>${escapeHTML(student.name)}</strong><small>${student.id ? `ID ${escapeHTML(student.id)}` : "Sin identificador de cuenta"}</small></span><span class="student-directory-item-count">${activeLoans + pendingRequests}</span></button>`;
+    return `<button class="student-directory-item${student.key === selectedStudentKey ? " selected" : ""}" type="button" role="option" aria-selected="${student.key === selectedStudentKey}" data-student-key="${escapeHTML(student.key)}"><span class="student-directory-avatar" aria-hidden="true">${escapeHTML(student.name.slice(0, 1).toLocaleUpperCase("es"))}</span><span class="student-directory-item-copy"><strong>${escapeHTML(student.name)}</strong><small>${student.classroom ? escapeHTML(student.classroom) : student.id === "local-student" ? "Perfil local" : student.id ? `ID ${escapeHTML(student.id)}` : "Sin identificador de cuenta"}</small></span><span class="student-directory-item-count">${activeLoans + pendingRequests}</span></button>`;
   }).join("");
   $("#student-directory-empty").hidden = filtered.length > 0;
 
   const empty = $("#student-profile-empty");
   const profile = $("#student-profile-content");
   if (!selected) {
-    empty.textContent = students.size ? "No se encontraron estudiantes con esa búsqueda." : "Aún no hay actividad asociada a estudiantes.";
+    empty.textContent = filtered.length ? "Selecciona un estudiante para ver su actividad." : "No se encontraron estudiantes con esa búsqueda.";
     empty.hidden = false;
     profile.hidden = true;
     return;
@@ -234,6 +242,16 @@ function renderCategoryFilters() {
       return `<button class="filter-chip${selected === category ? " selected" : ""}" type="button" data-category="${escapeHTML(category)}" aria-pressed="${selected === category}">${escapeHTML(category)} <span>${count}</span></button>`;
     }),
   ].join("");
+
+  const mobileCategory = $("#mobile-category-filter");
+  if (mobileCategory) {
+    mobileCategory.replaceChildren(
+      new Option("Todas las categorías", "Todos"),
+      ...catalogFilterCategories.map((category) => new Option(`${category} (${counts.get(category)})`, category)),
+    );
+    mobileCategory.value = selected;
+    refreshCustomSelect(mobileCategory);
+  }
 
   if (selected !== "Todos" && !counts.has(selected)) {
     const todos = filterList.querySelector("[data-category='Todos']");
@@ -426,7 +444,10 @@ function renderCatalog(resetScroll = false) {
   const pagination = updateBookPagination("#catalog-pagination", "#catalog-page-status", catalogPage, visible.length);
   catalogPage = pagination.page;
   const pageBooks = visible.slice(pagination.start, pagination.start + BOOKS_PER_PAGE);
-  const picks = renderCatalogPicks();
+  const picksSection = $("#catalog-picks");
+  const hasFilters = Boolean(query || selected !== "Todos" || selectedPublisher !== "all" || availableOnly);
+  if (picksSection) picksSection.hidden = hasFilters;
+  if (!hasFilters) renderCatalogPicks();
   grid.innerHTML = pageBooks.map((book) => {
     const rating = ratingSummary(book.id);
     const isRead = readBookIds.has(book.id);
@@ -445,11 +466,9 @@ function renderCatalog(resetScroll = false) {
   scroll.hidden = visible.length === 0;
   if (resetScroll) scroll.scrollTop = 0;
   $("#empty-state").hidden = visible.length > 0;
-  const shownStart = visible.length ? pagination.start + 1 : 0;
-  const shownEnd = Math.min(pagination.start + BOOKS_PER_PAGE, visible.length);
   $("#results-count").textContent = visible.length
-    ? `Mostrando ${shownStart}–${shownEnd} de ${visible.length} ${visible.length === 1 ? "libro" : "libros"}`
-    : "Mostrando 0 libros";
+    ? `${visible.length} ${visible.length === 1 ? "libro encontrado" : "libros encontrados"}`
+    : "0 libros encontrados";
   const totalCount = $(".filter-chip[data-category='Todos'] span");
   if (totalCount) totalCount.textContent = data.books.length;
 }

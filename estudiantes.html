@@ -10,16 +10,16 @@
     <meta name="theme-color" content="#16394d" />
     <script>try { if (localStorage.getItem("biblioteca-theme-student") === "dark") document.documentElement.dataset.theme = "dark"; } catch (error) {}</script>
     <title>Estudiantes | Biblioteca Escolar JMC</title>
-    <link rel="stylesheet" href="styles.css?v=unified-catalog-design-1" />
+    <link rel="stylesheet" href="styles.css?v=usage-guide-1" />
     <script src="js/data.js?v=no-ticket-barcode-1" defer></script>
-    <script src="assets/portadas/portadas_libros/book-covers.js?v=cover-webp-1" defer></script>
-    <script src="js/local.js?v=no-ticket-barcode-1" defer></script>
-    <script src="js/script-shared.js?v=modular-app-1" defer></script>
+    <script src="portadas_libros/book-covers.js?v=cover-path-2" defer></script>
+    <script src="js/local.js?v=cover-path-2" defer></script>
+    <script src="js/script-shared.js?v=cover-path-2" defer></script>
     <script src="js/script.js?v=modular-app-1" defer></script>
-    <script src="js/script-catalog.js?v=modular-app-2" defer></script>
-    <script src="js/script-circulation.js?v=modular-app-1" defer></script>
-    <script src="js/script-admin.js?v=modular-app-1" defer></script>
-    <script src="js/script-events.js?v=modular-app-2" defer></script>
+    <script src="js/script-catalog.js?v=student-roster-1" defer></script>
+    <script src="js/script-circulation.js?v=mobile-interface-2" defer></script>
+    <script src="js/script-admin.js?v=student-roster-1" defer></script>
+    <script src="js/script-events.js?v=usage-guide-1" defer></script>
   </head>
   <body data-role="student">
     <header class="site-header">
@@ -34,6 +34,7 @@
       </a>
 
       <div class="header-controls">
+        <button class="guide-toggle" type="button" aria-label="Instrucciones de uso" aria-haspopup="dialog" aria-controls="usage-guide"><span class="guide-icon" aria-hidden="true">?</span><span class="guide-label">Instrucciones</span></button>
         <button class="theme-toggle" type="button" aria-label="Activar modo nocturno" aria-pressed="false"><span class="theme-toggle-icon" aria-hidden="true">☾</span><span class="theme-toggle-label">Modo nocturno</span></button>
         <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="main-nav" aria-label="Abrir menú de navegación">
           <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9.25"/><circle cx="12" cy="9" r="2.75"/><path d="M6.8 18c.75-2.35 2.4-3.55 5.2-3.55s4.45 1.2 5.2 3.55"/></svg>
@@ -77,6 +78,7 @@
               <input id="book-search" type="search" placeholder="Buscar un libro..." autocomplete="off" />
               <span class="search-shortcut" aria-hidden="true">⌕</span>
             </label>
+            <label class="mobile-category-control"><span>Categoría</span><select id="mobile-category-filter" aria-label="Filtrar libros por categoría"><option value="Todos">Todas las categorías</option></select></label>
             <label class="publisher-filter-control"><span>Editorial</span><select id="publisher-filter" aria-label="Filtrar libros por editorial"><option value="all">Todas las editoriales</option></select></label>
             <label class="catalog-sort-control"><span>Ordenar por</span><select id="catalog-sort" aria-label="Ordenar catálogo"><option value="recommended">Recomendados</option><option value="popular">Más solicitados</option><option value="available">Más disponibles</option><option value="title">Título A–Z</option></select></label>
           </div>
@@ -223,6 +225,12 @@
         </dl>
       </div>
       <button class="action-button ticket-print-button" id="ticket-print" type="button">Imprimir ticket</button>
+    </dialog>
+    <dialog class="usage-guide" id="usage-guide" aria-labelledby="usage-guide-title">
+      <button class="dialog-close" type="button" data-guide-close aria-label="Cerrar instrucciones">×</button>
+      <h2 id="usage-guide-title">Instrucciones de uso</h2>
+      <div class="usage-guide-content"></div>
+      <button class="action-button" type="button" data-guide-close>Entendido</button>
     </dialog>
     <div class="toast-region" id="toast-region" role="status" aria-live="polite"></div>
   </body>

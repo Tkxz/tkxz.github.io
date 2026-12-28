@@ -10,16 +10,16 @@
     <meta name="theme-color" content="#16394d" />
     <script>try { if (localStorage.getItem("biblioteca-theme-admin") === "dark") document.documentElement.dataset.theme = "dark"; } catch (error) {}</script>
     <title>Administración | Biblioteca Escolar JMC</title>
-    <link rel="stylesheet" href="styles.css?v=unified-catalog-design-1" />
+    <link rel="stylesheet" href="styles.css?v=usage-guide-1" />
     <script src="js/data.js?v=no-ticket-barcode-1" defer></script>
-    <script src="assets/portadas/portadas_libros/book-covers.js?v=cover-webp-1" defer></script>
-    <script src="js/local.js?v=admin-student-directory-1" defer></script>
-    <script src="js/script-shared.js?v=modular-app-1" defer></script>
+    <script src="portadas_libros/book-covers.js?v=cover-path-2" defer></script>
+    <script src="js/local.js?v=cover-path-2" defer></script>
+    <script src="js/script-shared.js?v=cover-path-2" defer></script>
     <script src="js/script.js?v=modular-app-1" defer></script>
-    <script src="js/script-catalog.js?v=modular-app-2" defer></script>
-    <script src="js/script-circulation.js?v=modular-app-1" defer></script>
-    <script src="js/script-admin.js?v=modular-app-1" defer></script>
-    <script src="js/script-events.js?v=modular-app-2" defer></script>
+    <script src="js/script-catalog.js?v=student-roster-1" defer></script>
+    <script src="js/script-circulation.js?v=mobile-interface-2" defer></script>
+    <script src="js/script-admin.js?v=student-roster-1" defer></script>
+    <script src="js/script-events.js?v=usage-guide-1" defer></script>
   </head>
   <body data-role="admin">
     <header class="site-header">
@@ -34,6 +34,7 @@
       </a>
 
       <div class="header-controls">
+        <button class="guide-toggle" type="button" aria-label="Instrucciones de uso" aria-haspopup="dialog" aria-controls="usage-guide"><span class="guide-icon" aria-hidden="true">?</span><span class="guide-label">Instrucciones</span></button>
         <button class="theme-toggle" type="button" aria-label="Activar modo nocturno" aria-pressed="false"><span class="theme-toggle-icon" aria-hidden="true">☾</span><span class="theme-toggle-label">Modo nocturno</span></button>
         <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="main-nav" aria-label="Abrir menú de navegación">
           <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9.25"/><circle cx="12" cy="9" r="2.75"/><path d="M6.8 18c.75-2.35 2.4-3.55 5.2-3.55s4.45 1.2 5.2 3.55"/></svg>
@@ -128,7 +129,7 @@
       <section class="student-directory-section section-wrap" id="estudiantes" role="tabpanel" aria-labelledby="students-heading" data-admin-only hidden>
         <div class="student-directory-heading">
           <div><span class="student-directory-eyebrow">Comunidad escolar</span><h2 id="students-heading">Estudiantes</h2><p>Busca un estudiante para revisar sus libros, solicitudes pendientes y reseñas.</p></div>
-          <span class="student-directory-note">Perfiles construidos desde la actividad registrada; esta app aún no tiene cuentas de acceso individuales.</span>
+          <button class="action-button" id="add-student" type="button">＋ Registrar estudiante</button>
         </div>
         <div class="student-directory-layout">
           <aside class="student-directory-sidebar" aria-label="Buscar y seleccionar estudiante">
@@ -210,6 +211,12 @@
         </dl>
       </div>
       <button class="action-button ticket-print-button" id="ticket-print" type="button">Imprimir ticket</button>
+    </dialog>
+    <dialog class="usage-guide" id="usage-guide" aria-labelledby="usage-guide-title">
+      <button class="dialog-close" type="button" data-guide-close aria-label="Cerrar instrucciones">×</button>
+      <h2 id="usage-guide-title">Instrucciones de uso</h2>
+      <div class="usage-guide-content"></div>
+      <button class="action-button" type="button" data-guide-close>Entendido</button>
     </dialog>
     <div class="toast-region" id="toast-region" role="status" aria-live="polite"></div>
   </body>

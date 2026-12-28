@@ -1,7 +1,6 @@
 let inventoryPage = 1;
 let selectedInventoryRequestId = null;
 let selectedInventoryLoanId = null;
-let inventoryDefaultSelectionApplied = false;
 
 function renderInventory(resetPage = false) {
   renderPublisherOptions("#inventory-publisher-filter");
@@ -27,7 +26,7 @@ function renderInventory(resetPage = false) {
     const cover = bookCoverImageMarkup(book, "inventory-row-cover-image");
     const fallback = `<span class="inventory-row-cover-fallback cover-art ${escapeHTML(book.cover || "cover-1")}" aria-hidden="true"><span class="cover-title">${escapeHTML(book.title)}</span></span>`;
     return `<tr tabindex="0" data-inventory-book="${escapeHTML(book.id)}" aria-selected="${book.id === selectedInventoryBookId}">
-      <td><div class="inventory-book-cell">${cover || fallback}<span class="inventory-book-copy"><strong>${escapeHTML(book.title)}</strong><small>${escapeHTML(book.author)}</small><small>${escapeHTML(book.publisher || "Editorial sin registrar")} · Edición ${escapeHTML(book.year || "sin registrar")}</small></span><span class="inventory-mobile-actions"><button type="button" data-edit-book="${escapeHTML(book.id)}">Ajustar</button><button type="button" class="danger-action" data-delete-book="${escapeHTML(book.id)}">Eliminar</button></span></div></td>
+      <td><div class="inventory-book-cell">${cover || fallback}<span class="inventory-book-copy"><strong>${escapeHTML(book.title)}</strong><small>${escapeHTML(book.author)}</small><small>${escapeHTML(book.publisher || "Editorial sin registrar")} · Edición ${escapeHTML(book.year || "sin registrar")}</small></span><span class="inventory-mobile-meta">${escapeHTML(bookLocationLabel(book))} · ${book.available} de ${book.total} disponibles</span><span class="inventory-mobile-actions"><button type="button" data-edit-book="${escapeHTML(book.id)}">Ajustar</button><button type="button" class="danger-action" data-delete-book="${escapeHTML(book.id)}">Eliminar</button></span></div></td>
       <td><span class="inventory-theme">${escapeHTML(primaryCategory(book.category) || "Colección")}</span></td>
       <td><span class="inventory-theme">${escapeHTML(bookLocationLabel(book))}</span></td>
       <td class="inventory-total-cell">${book.total}</td>
@@ -36,20 +35,8 @@ function renderInventory(resetPage = false) {
     </tr>`;
   }).join("");
   $("#inventory-empty").hidden = books.length > 0;
-  if (!inventoryDefaultSelectionApplied) {
-    const nextRequest = data.requests.find((request) => request.type === "loan" && request.status === "Pendiente" && visibleBooks.some((book) => String(book.id) === String(request.bookId)));
-    if (nextRequest) {
-      selectedInventoryBookId = nextRequest.bookId;
-      selectedInventoryRequestId = nextRequest.id;
-    } else {
-      const activeLoan = data.loans.find((loan) => loan.status !== "Devuelto" && visibleBooks.some((book) => String(book.id) === String(loan.bookId)));
-      selectedInventoryBookId = activeLoan?.bookId || visibleBooks[0]?.id || null;
-      selectedInventoryLoanId = activeLoan?.id || null;
-    }
-    inventoryDefaultSelectionApplied = true;
-  }
   if (selectedInventoryBookId) {
-    const selectedBook = books.find(({ id }) => String(id) === String(selectedInventoryBookId));
+    const selectedBook = visibleBooks.find(({ id }) => String(id) === String(selectedInventoryBookId));
     if (selectedBook) showInventoryDetail(selectedBook);
     else closeInventoryDetail();
   }

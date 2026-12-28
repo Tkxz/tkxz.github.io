@@ -95,7 +95,7 @@
     const validCoverImage = coverImage === ""
       || (typeof coverImage === "string" && coverImage.length <= 800000 && (
         /^data:image\/(?:jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(coverImage)
-        || /^assets\/portadas\/[A-Za-z0-9_./-]+\.(?:webp|png|jpe?g)$/i.test(coverImage)
+        || /^(?:assets\/portadas\/|portadas_libros\/)[A-Za-z0-9_./-]+\.(?:webp|png|jpe?g)$/i.test(coverImage)
       ));
     if (!validCoverImage) failure(400, "invalid_cover", "La portada debe ser una imagen válida y ligera.");
     return {
@@ -224,6 +224,7 @@
     function freshState() {
       const state = {
         books: structuredClone(seed.initialBooks),
+        students: [{ id: "local-student", name: "Estudiante", classroom: "" }],
         reviews: [],
         loans: [],
         requests: [],
@@ -311,28 +312,24 @@
         state.loans ||= [];
         state.requests ||= [];
         state.audit ||= [];
-        const seedCatalogMigrated = migrateSeedCatalog(state);
-        const returnTicketsMigrated = migrateReturnTickets(state, createId);
-        const legacyStudentIds = new Set(
-          (Array.isArray(state.users) ? state.users : [])
-            .filter((user) => user.role === "student")
-            .map((user) => user.id),
-        );
-        const hadUsers = Object.hasOwn(state, "users");
-        if (legacyStudentIds.size) {
-          for (const loan of state.loans) {
-            if (legacyStudentIds.has(loan.studentId)) loan.studentId = "local-student";
-          }
-          for (const request of state.requests) {
-            if (legacyStudentIds.has(request.studentId)) request.studentId = "local-student";
-          }
-          for (const review of state.reviews) {
-            if (legacyStudentIds.has(review.ownerId)) review.ownerId = "local-student";
+        let studentsMigrated = false;
+        if (!Array.isArray(state.students)) {
+          state.students = [{ id: "local-student", name: "Estudiante", classroom: "" }];
+          studentsMigrated = true;
+        }
+        for (const user of Array.isArray(state.users) ? state.users : []) {
+          if (user.role !== "student" || !user.id || !user.name) continue;
+          if (!state.students.some((student) => student.id === user.id)) {
+            state.students.push({ id: user.id, name: user.name, classroom: user.classroom || "" });
+            studentsMigrated = true;
           }
         }
+        const seedCatalogMigrated = migrateSeedCatalog(state);
+        const returnTicketsMigrated = migrateReturnTickets(state, createId);
+        const hadUsers = Object.hasOwn(state, "users");
         delete state.users;
         const inventoryReconciled = reconcileInventory(state);
-        if (hadUsers || inventoryReconciled || seedCatalogMigrated || returnTicketsMigrated) writeState(state);
+        if (hadUsers || studentsMigrated || inventoryReconciled || seedCatalogMigrated || returnTicketsMigrated) writeState(state);
         return state;
       } catch {
         throw new Error("Los datos guardados de la biblioteca están dañados. Exporta una copia antes de restablecer el almacenamiento local.");
@@ -394,6 +391,7 @@
       const visibleToActor = (record) => actor.role === "admin" || record.studentId === actor.id;
       return {
         user: publicUser(actor),
+        students: actor.role === "admin" ? state.students : [],
         books: actor.role === "admin" ? state.books : state.books.map(catalogBook),
         loans: state.loans.filter(visibleToActor).map((loan) => publicLoan(loan, today)),
         reviews: state.reviews.map((review) => publicReview(review, actor)),
@@ -402,6 +400,21 @@
     }
 
     function applyMutation(actor, collection, id, suffix, method, body) {
+      if (collection === "students" && method === "POST" && !id) {
+        requireRole(actor, "admin");
+        return update((state) => {
+          const name = textField(body.name, "El nombre del estudiante");
+          const classroom = textField(body.classroom, "El curso", { min: 0, max: 40 });
+          const normalize = (value) => String(value || "").trim().toLocaleLowerCase("es").replace(/\s+/g, " ");
+          if (state.students.some((student) => normalize(student.name) === normalize(name) && normalize(student.classroom) === normalize(classroom))) {
+            failure(409, "duplicate_student", "Ya existe un estudiante con ese nombre y curso.");
+          }
+          const student = { id: createId(), name, classroom };
+          state.students.push(student);
+          auditEntry(state, actor, now(), "Registrar estudiante", "estudiante", student.id, name, createId);
+          return student;
+        });
+      }
       if (collection === "books" && method === "POST" && !id) {
         requireRole(actor, "admin");
         return update((state) => {
@@ -489,7 +502,8 @@
           }
           const user = textField(body.user, "El nombre del estudiante");
           const ticketId = `JMC-${createId()}`;
-          const loan = issueLoan(state, book, { user, studentId: null, loanDate, dueDate, ticketId }, today, createId);
+          const matches = state.students.filter((student) => student.name.trim().toLocaleLowerCase("es") === user.toLocaleLowerCase("es"));
+          const loan = issueLoan(state, book, { user, studentId: matches.length === 1 ? matches[0].id : null, loanDate, dueDate, ticketId }, today, createId);
           auditEntry(state, actor, current, "Registrar préstamo", "préstamo", loan.id, book.title, createId);
           return publicLoan(loan, today);
         });
@@ -593,7 +607,7 @@
         return { entries: [...state.audit].reverse() };
       }
 
-      const match = /^\/(books|reviews|loans|requests)(?:\/([^/]+)(\/return)?)?$/.exec(path);
+      const match = /^\/(books|reviews|loans|requests|students)(?:\/([^/]+)(\/return)?)?$/.exec(path);
       if (!match) failure(404, "NOT_FOUND", "No se encontró lo solicitado.");
       let id;
       try {
